@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GREEN-API Test Task</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background-color: #f5f6f8;
+      color: #1f2937;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 800px) {
+      .container {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+    }
+
+    .panel {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 20px;
+    }
+
+    .panel-response {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .section {
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .section:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #374151;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #9ca3af;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #16a34a;
+    }
+
+    button {
+      width: 100%;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid #15803d;
+      background-color: #22c55e;
+      color: #ffffff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #16a34a;
+    }
+
+    button.secondary {
+      background-color: #f3f4f6;
+      color: #111827;
+      border-color: #9ca3af;
+    }
+
+    button.secondary:hover {
+      background-color: #e5e7eb;
+    }
+
+    .btn-stack button {
+      margin-bottom: 10px;
+    }
+
+    .btn-stack button:last-child {
+      margin-bottom: 0;
+    }
+
+    .response-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 12px;
+    }
+
+    #responseBox {
+      flex: 1;
+      width: 100%;
+      min-height: 460px;
+      height: 100%;
+      resize: vertical;
+      background-color: #f9fafb;
+      color: #111827;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Левая колонка: параметры и методы -->
+    <div class="panel">
+      <div class="section">
+        <label for="idInstance">idInstance</label>
+        <input id="idInstance" type="text" placeholder="Введите idInstance" />
+
+        <label for="apiTokenInstance">ApiTokenInstance</label>
+        <input id="apiTokenInstance" type="text" placeholder="Введите apiTokenInstance" />
+
+        <div class="btn-stack">
+          <button type="button" class="secondary" onclick="callGetSettings()">getSettings</button>
+          <button type="button" class="secondary" onclick="callGetStateInstance()">getStateInstance</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <label for="msgPhone">Номер получателя (без +)</label>
+        <input id="msgPhone" type="text" placeholder="77771234567" />
+
+        <label for="msgText">Сообщение</label>
+        <textarea id="msgText" rows="3" placeholder="Hello World!"></textarea>
+
+        <button type="button" onclick="callSendMessage()">sendMessage</button>
+      </div>
+
+      <div class="section">
+        <label for="filePhone">Номер получателя (без +)</label>
+        <input id="filePhone" type="text" placeholder="77771234567" />
+
+        <label for="fileUrl">Ссылка на файл</label>
+        <input id="fileUrl" type="text" placeholder="https://my.site.com/img/horse.png" />
+
+        <button type="button" onclick="callSendFileByUrl()">sendFileByUrl</button>
+      </div>
+    </div>
+
+    <!-- Правая колонка: только для чтения -->
+    <div class="panel panel-response">
+      <h2 class="response-title">Ответ:</h2>
+      <textarea id="responseBox" readonly placeholder="Здесь появится ответ метода..."></textarea>
+    </div>
+  </div>
+
+  <script>
+    function getCredentials() {
+      const idInstance = document.getElementById("idInstance").value.trim();
+      const apiTokenInstance = document.getElementById("apiTokenInstance").value.trim();
+
+      if (!idInstance || !apiTokenInstance) {
+        showResponse({ error: "Заполните idInstance и ApiTokenInstance" });
+        return null;
+      }
+
+      const hostPrefix = idInstance.slice(0, 4);
+      const apiUrl = `https://${hostPrefix}.api.green-api.com`;
+
+      return { apiUrl, idInstance, apiTokenInstance };
+    }
+
+    function formatChatId(phoneRaw) {
+      const digits = phoneRaw.replace(/\D/g, "");
+      if (!digits) return "";
+      return digits.endsWith("@c.us") ? digits : `${digits}@c.us`;
+    }
+
+    function showResponse(data) {
+      const box = document.getElementById("responseBox");
+      box.value = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    async function sendRequest(url, method = "GET", body = null) {
+      showResponse("Выполняется запрос...");
+      try {
+        const options = {
+          method,
+          headers: {}
+        };
+
+        if (body) {
+          options.headers["Content-Type"] = "application/json";
+          options.body = JSON.stringify(body);
+        }
+
+        const res = await fetch(url, options);
+        const text = await res.text();
+
+        try {
+          const parsed = JSON.parse(text);
+          showResponse({
+            httpStatus: res.status,
+            response: parsed
+          });
+        } catch {
+          showResponse({
+            httpStatus: res.status,
+            response: text
+          });
+        }
+      } catch (err) {
+        showResponse({
+          error: err.message || "Ошибка сети или CORS"
+        });
+      }
+    }
+
+    function callGetSettings() {
+      const creds = getCredentials();
+      if (!creds) return;
+      const url = `${creds.apiUrl}/waInstance${creds.idInstance}/getSettings/${creds.apiTokenInstance}`;
+      sendRequest(url, "GET");
+    }
+
+    function callGetStateInstance() {
+      const creds = getCredentials();
+      if (!creds) return;
+      const url = `${creds.apiUrl}/waInstance${creds.idInstance}/getStateInstance/${creds.apiTokenInstance}`;
+      sendRequest(url, "GET");
+    }
+
+    function callSendMessage() {
+      const creds = getCredentials();
+      if (!creds) return;
+
+      const chatId = formatChatId(document.getElementById("msgPhone").value);
+      const message = document.getElementById("msgText").value;
+
+      if (!chatId || !message.trim()) {
+        showResponse({ error: "Укажите номер телефона и текст сообщения" });
+        return;
+      }
+
+      const url = `${creds.apiUrl}/waInstance${creds.idInstance}/sendMessage/${creds.apiTokenInstance}`;
+      sendRequest(url, "POST", { chatId, message });
+    }
+
+    function callSendFileByUrl() {
+      const creds = getCredentials();
+      if (!creds) return;
+
+      const chatId = formatChatId(document.getElementById("filePhone").value);
+      const urlFile = document.getElementById("fileUrl").value.trim();
+
+      if (!chatId || !urlFile) {
+        showResponse({ error: "Укажите номер телефона и ссылку на файл" });
+        return;
+      }
+
+      const fileName = urlFile.split("/").pop().split("?")[0] || "file";
+      const url = `${creds.apiUrl}/waInstance${creds.idInstance}/sendFileByUrl/${creds.apiTokenInstance}`;
+      sendRequest(url, "POST", {
+        chatId,
+        urlFile,
+        fileName
+      });
+    }
+  </script>
+</body>
+</html>
