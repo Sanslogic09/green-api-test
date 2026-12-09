@@ -83,6 +83,36 @@
       border-color: #16a34a;
     }
 
+    .input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    }
+
+    .input-wrapper input {
+    margin-bottom: 0;
+    padding-right: 40px;
+    }
+
+    .toggle-secret {
+    position: absolute;
+    right: 8px;
+    width: auto;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    background: transparent;
+    color: #374151;
+    border: none;
+    cursor: pointer;
+    }
+
+    .toggle-secret:hover {
+    background: #f3f4f6;
+    color: #111827;
+    }
+    
     button {
       width: 100%;
       padding: 11px 16px;
@@ -147,7 +177,10 @@
         <input id="idInstance" type="text" placeholder="Введите idInstance" />
 
         <label for="apiTokenInstance">ApiTokenInstance</label>
-        <input id="apiTokenInstance" type="text" placeholder="Введите apiTokenInstance" />
+        <div class="input-wrapper">
+            <input id="apiTokenInstance" type="password" placeholder="Введите apiTokenInstance" autocomplete="off" />
+            <button type="button" class="toggle-secret" onclick="toggleTokenVisibility(this)">Показать</button>
+        </div>
 
         <div class="btn-stack">
           <button type="button" class="secondary" onclick="callGetSettings()">getSettings</button>
@@ -208,6 +241,13 @@
     function showResponse(data) {
       const box = document.getElementById("responseBox");
       box.value = typeof data === "string" ? data : JSON.stringify(data, null, 2);
+    }
+
+    function toggleTokenVisibility(btn) {
+        const input = document.getElementById("apiTokenInstance");
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        btn.textContent = isHidden ? "Скрыть" : "Показать";
     }
 
     async function sendRequest(url, method = "GET", body = null) {
